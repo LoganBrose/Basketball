@@ -247,8 +247,10 @@ function scoutSection(model) {
 }
 
 /**
- * One opponent's scouting report as a PDF: the report on the first page, then
- * each of their plays on its own page, drawn exactly as in the playbook PDF.
+ * One opponent's scouting report as a PDF: the report first, then their plays,
+ * drawn exactly as in the playbook PDF. The first play follows straight on
+ * after the report (no half-empty page in between); each later play starts
+ * its own page.
  *
  * @param {Object} report  the scoutReport reply, as shown on the page
  * @param {Object} draw    renderers with no lineup: their 1 is not our 1
@@ -257,6 +259,8 @@ export function printScoutReport(report, draw) {
   const model = scoutPrintModel(report);
   const root = printRoot();
   root.append(scoutSection(model));
-  for (const play of model.plays) root.append(playSection(play, draw, { startOnNewPage: true }));
+  model.plays.forEach((play, i) => {
+    root.append(playSection(play, draw, { startOnNewPage: i > 0 }));
+  });
   return present(root);
 }

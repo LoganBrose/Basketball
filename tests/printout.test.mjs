@@ -103,3 +103,12 @@ test('the scouting PDF is its own export, separate from the playbook\'s', () => 
   assert.match(page, /Export scouting PDF/);
   assert.doesNotMatch(page, /printPlaybook/);
 });
+
+test('the scouting PDF lets the first play follow the report, later plays start a page', () => {
+  const src = readFileSync(new URL('../assets/js/printout.js', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export function printScoutReport('));
+  assert.match(body, /startOnNewPage: i > 0/);
+  assert.doesNotMatch(body, /startOnNewPage: true/);
+  const css = readFileSync(new URL('../assets/css/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.print-play \.print-head \{ break-after: avoid; \}/);
+});

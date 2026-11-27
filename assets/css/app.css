@@ -1013,6 +1013,10 @@ details.panel.secondary > summary { padding: 10px 14px; font-size: 0.85rem; }
 
   .print-play { break-inside: auto; }
   .print-play.page-break { break-before: page; }
+  /* A play's title stays with its diagrams: if the first courts don't fit
+     under what came before, the title moves to the next page with them. */
+  .print-play .print-head { break-after: avoid; }
+  .print-play .print-frames { break-before: avoid; }
 
   .print-head h1 { font-size: 20pt; margin: 0 0 2pt; }
   .print-meta { color: #444; font-size: 10pt; margin: 0 0 10pt; }
