@@ -218,3 +218,14 @@ export function noteLines(text) {
     .map((line) => line.trim().replace(/^[-*•·]\s*/, '').trim())
     .filter(Boolean);
 }
+
+/**
+ * Key players split into the starters and everyone else, each keeping the
+ * order the script sent.
+ */
+export function splitStarters(players = []) {
+  return {
+    starters: players.filter((p) => p && p.starter),
+    others: players.filter((p) => p && !p.starter),
+  };
+}

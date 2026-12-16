@@ -13,7 +13,7 @@
 
 import { courtSize, renderCourt, SVG_NS } from './court.js';
 import { safeVideoUrl } from './library.js';
-import { dateParts, matchup, playerTitle, statLine, matchupText, SCOUT_SECTIONS, noteLines } from './scout.js';
+import { dateParts, matchup, playerTitle, statLine, matchupText, SCOUT_SECTIONS, noteLines, splitStarters } from './scout.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -175,7 +175,9 @@ export function scoutPrintModel(report) {
     .map((sec) => ({ title: sec.title, lines: noteLines(report.sections?.[sec.key]?.text), afterPlayers: Boolean(sec.afterPlayers) }))
     .filter((sec) => sec.lines.length);
 
-  const players = (report.players || []).map((p) => ({
+  const { starters, others } = splitStarters(report.players || []);
+  const players = [...starters, ...others].map((p) => ({
+    starter: Boolean(p.starter),
     title: playerTitle(p),
     statLine: statLine(p.stats),
     matchup: matchupText(p.matchup),
@@ -213,8 +215,15 @@ function scoutSection(model) {
   if (model.players.length === 0) {
     players.append(el('p', null, 'None listed.'));
   } else {
-    const list = el('ul');
-    for (const p of model.players) {
+    // Starters on top under their own heading when any are tagged.
+    const anyStarter = model.players.some((p) => p.starter);
+    let list = el('ul');
+    model.players.forEach((p, i) => {
+      if (anyStarter && (i === 0 || p.starter !== model.players[i - 1].starter)) {
+        if (i > 0) players.append(list);
+        list = el('ul');
+        players.append(el('h3', 'print-scout-subhead', p.starter ? 'Starters' : 'Other players'));
+      }
       const li = el('li');
       li.append(el('strong', null, p.title));
       if (p.statLine) li.append(el('p', 'print-scout-statline', p.statLine));
@@ -223,7 +232,7 @@ function scoutSection(model) {
       if (p.blurb) li.append(el('p', null, p.blurb));
       if (p.stats) li.append(el('p', 'print-scout-link', `Stats: ${p.stats}`));
       list.append(li);
-    }
+    });
     players.append(list);
   }
 

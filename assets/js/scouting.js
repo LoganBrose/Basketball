@@ -17,7 +17,7 @@ import { hasFeature } from './features.js';
 import {
   groupGames, dateParts, whenText, matchup, playerTitle, statsLink, savedText, scoutMessage,
   STAT_FIELDS, cleanStats, statLine, matchupText, rosterLabel, sortByJersey,
-  SCOUT_SECTIONS, noteLines,
+  SCOUT_SECTIONS, noteLines, splitStarters,
 } from './scout.js';
 import { mountPlayViewer } from './playviewer.js';
 import { deleteOpponentPlay } from './opponentplays.js';
@@ -359,17 +359,27 @@ function playersBlock(ctx, players) {
   const head = el('div', { class: 'scout-block-head' }, el('h3', { text: 'Key players' }));
   block.append(head);
 
+  // Tagged starters on top under their own heading, everyone else below.
+  // With nobody tagged it is one plain list, as before.
+  const { starters, others } = splitStarters(players);
   const list = el('ul', { class: 'scout-players' });
   if (players.length === 0) {
     list.append(el('li', { class: 'small muted', text: 'No key players yet.' }));
   }
-  for (const p of players) list.append(playerItem(ctx, p));
+  if (starters.length) {
+    block.append(el('h4', { class: 'scout-subhead', text: 'Starters' }));
+    const top = el('ul', { class: 'scout-players' });
+    for (const p of starters) top.append(playerItem(ctx, p));
+    block.append(top);
+    if (others.length) block.append(el('h4', { class: 'scout-subhead', text: 'Other players' }));
+  }
+  for (const p of others) list.append(playerItem(ctx, p));
   block.append(list);
 
   if (ctx.canEdit) {
     head.append(button('Add player', () => {
       const form = playerForm(ctx, {}, () => form.remove());
-      list.before(form);
+      head.after(form);
     }, 'btn btn-small'));
   }
   return block;
@@ -429,6 +439,8 @@ function playerForm(ctx, p, onCancel) {
   const name = input({ type: 'text', maxlength: '60', placeholder: 'Full name' }, p.name);
   const position = input({ type: 'text', maxlength: '20', placeholder: 'G, F, C…' }, p.position);
   const height = input({ type: 'text', maxlength: '8', placeholder: `6'5"` }, p.height);
+  const starter = el('input', { attrs: { type: 'checkbox', id: `starter-${p.id || 'new'}` } });
+  starter.checked = Boolean(p.starter);
 
   // Stats: text boxes with the decimal keypad. type=number would refuse ".38"
   // on some phones and hide what was typed when it isn't a number.
@@ -491,6 +503,7 @@ function playerForm(ctx, p, onCancel) {
         blurb: blurb.value, statsUrl: url, order: p.order || 0,
         height: height.value, stats: cleaned.stats,
         guardId: guard.value, helpId: help.value, matchupNote: matchupNote.value,
+        starter: starter.checked,
       },
     });
     if (refused(result)) { leave(); return; }
@@ -508,6 +521,7 @@ function playerForm(ctx, p, onCancel) {
   const form = el('div', { class: 'scout-form scout-player-form' },
     el('div', { class: 'pb-two' }, field('Number', number), field('Name', name)),
     el('div', { class: 'pb-two' }, field('Position', position), field('Height', height)),
+    el('label', { class: 'scout-check', attrs: { for: starter.id } }, starter, el('span', { text: ' Starter (shown at the top)' })),
     field('Blurb', blurb),
     el('h4', { class: 'scout-form-label', text: 'Season stats' }),
     statGrid,

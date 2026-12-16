@@ -230,7 +230,7 @@ test('a viewer gets the game, the overview text and the key players, and no priv
   assert.deepEqual(Object.keys(r).sort(), ['canEdit', 'game', 'ok', 'overview', 'players', 'plays', 'role', 'sections']);
   assert.deepEqual(r.overview, { text: 'Full-court press after makes.' }, 'the text only, not who saved it');
   assert.deepEqual(Object.keys(r.players[0]).sort(),
-    ['blurb', 'height', 'id', 'matchup', 'name', 'number', 'position', 'stats', 'statsUrl']);
+    ['blurb', 'height', 'id', 'matchup', 'name', 'number', 'position', 'starter', 'stats', 'statsUrl']);
   assert.equal(r.players[0].statsUrl, 'https://www.maxpreps.com/x');
   assert.doesNotMatch(JSON.stringify(r), /old sets|Casey/);
 });
@@ -403,7 +403,7 @@ test('checkSetup creates the scouting tabs with headers and never touches existi
   const ctx = ctxWith();
   ctx.fns.checkSetup();
   assert.deepEqual(ctx.sheets.Opponents.rows[0], ['OpponentKey', 'Opponent', 'Overview', 'Updated', 'UpdatedBy']);
-  assert.deepEqual(ctx.sheets.ScoutPlayers.rows[0], ['Id', 'OpponentKey', 'Number', 'Name', 'Position', 'Blurb', 'StatsUrl', 'Order', 'Updated', 'UpdatedBy', 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote']);
+  assert.deepEqual(ctx.sheets.ScoutPlayers.rows[0], ['Id', 'OpponentKey', 'Number', 'Name', 'Position', 'Blurb', 'StatsUrl', 'Order', 'Updated', 'UpdatedBy', 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote', 'Starter']);
   assert.deepEqual(ctx.sheets.ScoutPrivate.rows[0], ['OpponentKey', 'Notes', 'Updated', 'UpdatedBy']);
 
   seed(ctx);
@@ -538,7 +538,7 @@ test('a tab made before the new columns gets their headers filled in, and nothin
   const old = ['Id', 'OpponentKey', 'Number', 'Name', 'Position', 'Blurb', 'StatsUrl', 'Order', 'Updated', 'UpdatedBy'];
   ctx.sheets.ScoutPlayers = tabFor([old.slice(), ['sp-a', 'north', '1', 'Old Row', 'G', '', '', 0, '', '']]);
   ctx.fns.handleSaveScoutPlayer({ token: ctx.coach, gameId: 'G03', player: { name: 'New', height: '6-1' } });
-  assert.deepEqual(ctx.sheets.ScoutPlayers.rows[0], [...old, 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote']);
+  assert.deepEqual(ctx.sheets.ScoutPlayers.rows[0], [...old, 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote', 'Starter']);
   assert.deepEqual(ctx.sheets.ScoutPlayers.rows[1], ['sp-a', 'north', '1', 'Old Row', 'G', '', '', 0, '', '']);
   assert.equal(ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G03' }).players.find((p) => p.name === 'New').height, '6-1');
 });
@@ -661,4 +661,38 @@ test('checkSetup creates the ScoutSections tab', () => {
   const ctx = ctxWith();
   ctx.fns.checkSetup();
   assert.deepEqual(ctx.sheets.ScoutSections.rows[0], ['OpponentKey', 'Section', 'Text', 'Updated', 'UpdatedBy']);
+});
+
+/* ---------------------------------------------------------------- */
+/* Starters                                                          */
+/* ---------------------------------------------------------------- */
+
+test('tagged starters come first, everyone else after, and players see the tag', () => {
+  const ctx = ctxWith();
+  const save = (player) => ctx.fns.handleSaveScoutPlayer({ token: ctx.coach, gameId: 'G03', player });
+  save({ number: '3', name: 'Bench Guard' });
+  save({ number: '10', name: 'Slusher', starter: true });
+  save({ number: '0', name: 'Settlemyer', starter: true });
+  save({ number: '1', name: 'Sixth Man', starter: 'yes' }); // only a real true counts
+  const r = ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G03' });
+  assert.deepEqual(r.players.map((p) => [p.number, p.starter]),
+    [['0', true], ['10', true], ['1', false], ['3', false]]);
+  assert.equal(ctx.sheets.ScoutPlayers.rows.find((x) => x[3] === 'Slusher')[15], 'yes');
+
+  const v = ctx.fns.handleScoutReport({ token: ctx.viewer, gameId: 'G03' });
+  assert.deepEqual(v.players.map((p) => p.starter), [true, true, false, false]);
+
+  // Untagging moves a player back down.
+  const id = r.players[0].id;
+  save({ id, number: '0', name: 'Settlemyer', starter: false });
+  const again = ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G03' });
+  assert.deepEqual(again.players.map((p) => p.number), ['10', '0', '1', '3']);
+});
+
+test('a key player saved before the Starter column existed reads as not a starter', () => {
+  const ctx = ctxWith();
+  const old = ['Id', 'OpponentKey', 'Number', 'Name', 'Position', 'Blurb', 'StatsUrl', 'Order', 'Updated', 'UpdatedBy'];
+  ctx.sheets.ScoutPlayers = tabFor([old.slice(), ['sp-a', 'north', '1', 'Old Row', 'G', '', '', 0, '', '']]);
+  const r = ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G03' });
+  assert.equal(r.players[0].starter, false);
 });

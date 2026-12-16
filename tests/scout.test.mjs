@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   groupGames, dateParts, whenText, matchup, playerTitle, statsLink, savedText, scoutMessage,
   STAT_FIELDS, cleanStat, cleanStats, statLine, rosterLabel, sortByJersey, matchupText,
-  SCOUT_SECTIONS, noteLines,
+  SCOUT_SECTIONS, noteLines, splitStarters,
 } from '../assets/js/scout.js';
 
 const g = (gameId, daysAway, over = {}) => ({ gameId, daysAway, date: '2026-11-20', opponent: 'North', homeAway: 'Away', ...over });
@@ -195,4 +195,12 @@ test('the page and the script list the same sections', () => {
   const gs = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
   const m = gs.match(/var SCOUT_SECTIONS = \[([^\]]*)\]/);
   assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/'/g, '')), SCOUT_SECTIONS.map((s) => s.key));
+});
+
+test('starters are split from everyone else, each keeping its order', () => {
+  const ps = [{ n: 1 }, { n: 2, starter: true }, { n: 3 }, { n: 4, starter: true }];
+  const { starters, others } = splitStarters(ps);
+  assert.deepEqual(starters.map((p) => p.n), [2, 4]);
+  assert.deepEqual(others.map((p) => p.n), [1, 3]);
+  assert.deepEqual(splitStarters(), { starters: [], others: [] });
 });
