@@ -197,14 +197,15 @@ export function scoutMessage(result) {
 }
 
 /**
- * The report's notebook sections, in the order they appear, laid out the way
- * the coach scouts on paper. The same keys are SCOUT_SECTIONS in Code.gs.
+ * The report's notebook sections, in the order they appear: how they defend,
+ * how they score and who shoots before the key players; the game plan
+ * (`afterPlayers`) after them. The same keys are SCOUT_SECTIONS in Code.gs.
  */
 export const SCOUT_SECTIONS = [
-  { key: 'gameplan', title: 'What we should do', placeholder: 'Full man, they struggle with pressure\nDon\'t jump to block 3s' },
   { key: 'defense', title: 'Defense', placeholder: 'Full man, will trap in the half court\nBLOB is man\nWill get beat backdoor' },
   { key: 'offense', title: 'Offense', placeholder: 'Push in transition\nBall screens to get into the lanes\nDrive, kick or dump' },
   { key: 'shooters', title: 'Shooters', placeholder: '#5 ★★★\n#3 lefty\n#23' },
+  { key: 'gameplan', title: 'What we should do', placeholder: 'Full man, they struggle with pressure\nDon\'t jump to block 3s', afterPlayers: true },
 ];
 
 /**

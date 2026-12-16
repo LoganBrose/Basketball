@@ -807,7 +807,7 @@ var SCOUT_PRIVATE_HEADERS = ['OpponentKey', 'Notes', 'Updated', 'UpdatedBy'];
  */
 var SCOUT_SECTIONS_SHEET = 'ScoutSections';
 var SCOUT_SECTIONS_HEADERS = ['OpponentKey', 'Section', 'Text', 'Updated', 'UpdatedBy'];
-var SCOUT_SECTIONS = ['gameplan', 'defense', 'offense', 'shooters'];
+var SCOUT_SECTIONS = ['defense', 'offense', 'shooters', 'gameplan'];
 
 /**
  * The opponent's plays, drawn in the play builder. A tab of their own, so they

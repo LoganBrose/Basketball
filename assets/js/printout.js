@@ -172,7 +172,7 @@ export function scoutPrintModel(report) {
 
   // The notebook sections, in page order, as bullet points. Empty ones are left off.
   const sections = SCOUT_SECTIONS
-    .map((sec) => ({ title: sec.title, lines: noteLines(report.sections?.[sec.key]?.text) }))
+    .map((sec) => ({ title: sec.title, lines: noteLines(report.sections?.[sec.key]?.text), afterPlayers: Boolean(sec.afterPlayers) }))
     .filter((sec) => sec.lines.length);
 
   const players = (report.players || []).map((p) => ({
@@ -227,15 +227,19 @@ function scoutSection(model) {
     players.append(list);
   }
 
-  for (const sec of model.sections) {
-    const block = el('div', 'print-notes print-scout-section');
-    block.append(el('h2', null, sec.title));
-    const ul = el('ul');
-    for (const line of sec.lines) ul.append(el('li', null, line));
-    block.append(ul);
-    section.append(block);
-  }
+  const sections = (after) => {
+    for (const sec of model.sections.filter((s) => s.afterPlayers === after)) {
+      const block = el('div', 'print-notes print-scout-section');
+      block.append(el('h2', null, sec.title));
+      const ul = el('ul');
+      for (const line of sec.lines) ul.append(el('li', null, line));
+      block.append(ul);
+      section.append(block);
+    }
+  };
+  sections(false);
   section.append(players);
+  sections(true);
   for (const n of model.notes.filter((x) => !x.private)) {
     const block = el('div', 'print-notes');
     block.append(el('h2', null, n.title));
