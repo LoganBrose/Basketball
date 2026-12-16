@@ -793,7 +793,7 @@ var SCOUT_PLAYERS_SHEET = 'ScoutPlayers';
 // matches; extendHeaders() fills in their header cells the first time.
 // GuardId and HelpId hold OUR Player ID from the Players tab, never a name.
 var SCOUT_PLAYERS_HEADERS = ['Id', 'OpponentKey', 'Number', 'Name', 'Position', 'Blurb', 'StatsUrl',
-  'Order', 'Updated', 'UpdatedBy', 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote'];
+  'Order', 'Updated', 'UpdatedBy', 'Height', 'Stats', 'GuardId', 'HelpId', 'MatchupNote', 'Starter'];
 // Per-game notes ("This game") were removed. A ScoutGameNotes tab from before
 // that is left exactly as it is; nothing reads or writes it any more.
 var SCOUT_PRIVATE_SHEET = 'ScoutPrivate';
@@ -1165,7 +1165,7 @@ function handleScoutReport(body) {
   var players = readScoutPlayers(ss, game.opponentKey).map(function (p) {
     var out = {
       id: p.id, number: p.number, name: p.name, position: p.position, height: p.height,
-      blurb: p.blurb, statsUrl: p.statsUrl, stats: p.stats,
+      blurb: p.blurb, statsUrl: p.statsUrl, stats: p.stats, starter: p.starter,
       matchup: { guard: defender(p.guardId), help: defender(p.helpId), note: p.matchupNote },
     };
     if (editor) { out.order = p.order; out.updated = p.updated; out.updatedBy = p.updatedBy; }
@@ -1255,11 +1255,12 @@ function readScoutPlayers(ss, key) {
       statsUrl: safeUrl(r[6]), order: Number(r[7]) || 0, updated: r[8], updatedBy: r[9],
       // Rows saved before these columns existed have nothing here.
       height: r[10] || '', stats: parseStats(r[11]), guardId: r[12] || '', helpId: r[13] || '',
-      matchupNote: r[14] || '',
+      matchupNote: r[14] || '', starter: String(r[15] || '').trim().toLowerCase() === 'yes',
     });
   }
+  // Starters first, then the coaches' order, then by number.
   players.sort(function (a, b) {
-    return a.order - b.order || (Number(a.number) || 0) - (Number(b.number) || 0) || a.name.localeCompare(b.name);
+    return (b.starter ? 1 : 0) - (a.starter ? 1 : 0) || a.order - b.order || (Number(a.number) || 0) - (Number(b.number) || 0) || a.name.localeCompare(b.name);
   });
   return players;
 }
@@ -1409,6 +1410,7 @@ function handleSaveScoutPlayer(body) {
     height: oneLine(p.height, SCOUT_LIMITS.height),
     stats: cleanStats(p.stats),
     matchupNote: multiLine(p.matchupNote, SCOUT_LIMITS.matchup),
+    starter: p.starter === true,
   };
   // A defender must be someone on our roster; anything else is stored as none.
   var rosterIds = rosterPlayers().map(function (r) { return r.id; });
@@ -1437,7 +1439,7 @@ function handleSaveScoutPlayer(body) {
       cellText(player.position), cellText(player.blurb), cellText(player.statsUrl),
       player.order, new Date(), cellText(who.name),
       cellText(player.height), cellText(JSON.stringify(player.stats)), cellText(player.guardId),
-      cellText(player.helpId), cellText(player.matchupNote),
+      cellText(player.helpId), cellText(player.matchupNote), player.starter ? 'yes' : '',
     ];
     if (found) sheet.getRange(found.index, 1, 1, SCOUT_PLAYERS_HEADERS.length).setValues([row]);
     else sheet.appendRow(row);

@@ -1293,6 +1293,8 @@ details.scout-group .panel-body { font-size: inherit; }
 .scout-players { list-style: none; margin: 0; padding: 0; }
 .scout-player { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .scout-player:last-child { border-bottom: 0; }
+.scout-subhead { margin: 10px 0 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.scout-check { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-weight: 600; cursor: pointer; }
 .scout-player-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .scout-player .play-actions { padding: 6px 0 0; }
 .scout-stats { margin: 4px 0; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -1336,6 +1338,7 @@ details.scout-group .panel-body { font-size: inherit; }
   .print-scout-link { color: #444; word-break: break-all; }
   .print-scout-private { border: 0.75pt solid #999; padding: 4mm; }
   .print-scout-section ul { margin: 0; padding-left: 5mm; }
+  .print-scout-subhead { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.05em; margin: 4pt 0 1pt; color: #444; }
   .print-scout-section li { font-size: 10pt; margin: 0 0 1pt; }
 }
 .scout-report-actions { display: flex; justify-content: flex-end; margin: 4px 0 2px; }

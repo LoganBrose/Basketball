@@ -133,3 +133,8 @@ test('the notebook sections print in page order, as bullets, and empty ones stay
 test('a report from an older script with no sections prints none', () => {
   assert.deepEqual(scoutPrintModel(adminReport).sections, []);
 });
+
+test('starters print first, tagged, with everyone else after', () => {
+  const m = scoutPrintModel({ ...adminReport, players: [players[0], { ...players[1], starter: true }] });
+  assert.deepEqual(m.players.map((p) => [p.title, p.starter]), [['#4 Sam Quick · G', true], ['#23 Jay Tall · C', false]]);
+});

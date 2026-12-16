@@ -363,7 +363,7 @@ feature](#releasing-a-feature)). It starts at **admin only**.
 | **Defense** | How they defend: press, zone, traps, switching, BLOB/SLOB | read + edit | read + edit | **read** |
 | **Offense** | What they run: sets, ball screens, who drives, kicks or cuts | read + edit | read + edit | **read** |
 | **Shooters** | Who will shoot, one per line (`#5 ★★★`, `#3 lefty`) | read + edit | read + edit | **read** |
-| **Key players** | Number, name, position, height, a short blurb, a **season stat line**, the **matchup** (*Guarded by* and an optional *Help* defender from our roster, plus a note), and a **View stats** button | read + edit | read + edit | **read** |
+| **Key players** | Tick **Starter** on a player and the starters are listed first under *Starters*, everyone else under *Other players*. Number, name, position, height, a short blurb, a **season stat line**, the **matchup** (*Guarded by* and an optional *Help* defender from our roster, plus a note), and a **View stats** button | read + edit | read + edit | **read** |
 | **What we should do** | The game plan, one point per line | read + edit | read + edit | **read** |
 | **General notes** | Anything else about the team (this was *About opponent*) | read + edit | read + edit | **read** |
 | **Private notes** | Your own notes on the opponent | read + edit | — | — |
@@ -459,7 +459,7 @@ ever sent a game's ID, date, opponent and home/away — never a score.
 | Tab | Columns | One row per |
 |---|---|---|
 | `Opponents` | `OpponentKey`, `Opponent`, `Overview`, `Updated`, `UpdatedBy` | opponent |
-| `ScoutPlayers` | `Id`, `OpponentKey`, `Number`, `Name`, `Position`, `Blurb`, `StatsUrl`, `Order`, `Updated`, `UpdatedBy`, `Height`, `Stats`, `GuardId`, `HelpId`, `MatchupNote` | key player |
+| `ScoutPlayers` | `Id`, `OpponentKey`, `Number`, `Name`, `Position`, `Blurb`, `StatsUrl`, `Order`, `Updated`, `UpdatedBy`, `Height`, `Stats`, `GuardId`, `HelpId`, `MatchupNote`, `Starter` | key player |
 | `ScoutPrivate` | `OpponentKey`, `Notes`, `Updated`, `UpdatedBy` | opponent — **admin only** |
 | `ScoutSections` | `OpponentKey`, `Section`, `Text`, `Updated`, `UpdatedBy` | opponent and section (`gameplan`, `defense`, `offense`, `shooters`) |
 | `OpponentPlays` | `Id`, `OpponentKey`, `Opponent`, `SourceId`, `GameId`, `Name`, `Updated`, `UpdatedBy`, `JSON` | opponent play |
@@ -468,7 +468,7 @@ ever sent a game's ID, date, opponent and home/away — never a score.
 the builder play it was saved from (how a second save finds the first), `GameId` is the game picked
 when it was first saved, and `JSON` is the play itself. In `ScoutPlayers`, `Stats` is the season line as JSON
 (`{"ppg":"18.4","3p":"38"}`), and `GuardId`/`HelpId` are **Player IDs** from our Players tab (`P1`), not names.
-The columns from `Height` on were added later. A tab made before them gets those header cells filled in
+The columns from `Height` on were added later. `Starter` is `yes` for a tagged starter and blank otherwise. A tab made before them gets those header cells filled in
 the first time a key player is saved (or when `checkSetup` runs), and its older rows read as empty. Private notes have a tab of
 their own that only an admin request ever opens, so they can't leak through another tab's reply. A
 key player's `Order` sorts the list (lower first; ties go by number). It isn't on the page yet, but
