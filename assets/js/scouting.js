@@ -196,18 +196,23 @@ function renderReport(host, r) {
   // empty one isn't shown to them.
   const shown = (note) => note && (r.canEdit || String(note.text || '').trim());
 
-  // The notebook page: game plan, then how they defend, how they score, and
-  // who will shoot. An older script sends no sections; nothing is drawn then.
-  for (const sec of SCOUT_SECTIONS) {
-    const note = r.sections?.[sec.key];
-    if (!shown(note)) continue;
-    host.append(notesBlock(ctx, {
-      kind: sec.key, title: sec.title, note, bullets: true, placeholder: sec.placeholder,
-      hint: r.canEdit ? 'One point per line.' : '',
-    }));
-  }
+  // The notebook page: how they defend, how they score and who will shoot,
+  // then the key players, then what we should do. An older script sends no
+  // sections; nothing is drawn then.
+  const sections = (after) => {
+    for (const sec of SCOUT_SECTIONS.filter((s) => Boolean(s.afterPlayers) === after)) {
+      const note = r.sections?.[sec.key];
+      if (!shown(note)) continue;
+      host.append(notesBlock(ctx, {
+        kind: sec.key, title: sec.title, note, bullets: true, placeholder: sec.placeholder,
+        hint: r.canEdit ? 'One point per line.' : '',
+      }));
+    }
+  };
 
+  sections(false);
   host.append(playersBlock(ctx, r.players || []));
+  sections(true);
 
   if (shown(r.overview)) {
     host.append(notesBlock(ctx, {

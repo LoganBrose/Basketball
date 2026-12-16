@@ -186,8 +186,9 @@ test('a section reads as one bullet per line, with blanks and typed bullet marks
   assert.deepEqual(noteLines(undefined), []);
 });
 
-test('the sections follow the notebook: game plan, defense, offense, shooters', () => {
-  assert.deepEqual(SCOUT_SECTIONS.map((s) => s.key), ['gameplan', 'defense', 'offense', 'shooters']);
+test('the sections go defense, offense, shooters, then the game plan after the key players', () => {
+  assert.deepEqual(SCOUT_SECTIONS.map((s) => s.key), ['defense', 'offense', 'shooters', 'gameplan']);
+  assert.deepEqual(SCOUT_SECTIONS.filter((s) => s.afterPlayers).map((s) => s.key), ['gameplan']);
 });
 
 test('the page and the script list the same sections', () => {

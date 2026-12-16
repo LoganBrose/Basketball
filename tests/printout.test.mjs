@@ -113,7 +113,7 @@ test('the scouting PDF lets the first play follow the report, later plays start 
   assert.match(css, /\.print-play \.print-head \{ break-after: avoid; \}/);
 });
 
-test('the notebook sections print first, in page order, as bullets, and empty ones stay off', () => {
+test('the notebook sections print in page order, as bullets, and empty ones stay off', () => {
   const m = scoutPrintModel({
     ...adminReport,
     sections: {
@@ -124,9 +124,9 @@ test('the notebook sections print first, in page order, as bullets, and empty on
     },
   });
   assert.deepEqual(m.sections, [
-    { title: 'What we should do', lines: ['Full man', 'Don\'t jump to block 3s'] },
-    { title: 'Offense', lines: ['Pass and cut'] },
-    { title: 'Shooters', lines: ['#5 ★★★', '#3 lefty'] },
+    { title: 'Offense', lines: ['Pass and cut'], afterPlayers: false },
+    { title: 'Shooters', lines: ['#5 ★★★', '#3 lefty'], afterPlayers: false },
+    { title: 'What we should do', lines: ['Full man', 'Don\'t jump to block 3s'], afterPlayers: true },
   ]);
 });
 

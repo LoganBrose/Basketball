@@ -360,17 +360,17 @@ feature](#releasing-a-feature)). It starts at **admin only**.
 
 | Section | What it is | Admin | Coaches | Players |
 |---|---|---|---|---|
-| **What we should do** | The game plan, one point per line | read + edit | read + edit | **read** |
 | **Defense** | How they defend: press, zone, traps, switching, BLOB/SLOB | read + edit | read + edit | **read** |
 | **Offense** | What they run: sets, ball screens, who drives, kicks or cuts | read + edit | read + edit | **read** |
 | **Shooters** | Who will shoot, one per line (`#5 ★★★`, `#3 lefty`) | read + edit | read + edit | **read** |
 | **Key players** | Number, name, position, height, a short blurb, a **season stat line**, the **matchup** (*Guarded by* and an optional *Help* defender from our roster, plus a note), and a **View stats** button | read + edit | read + edit | **read** |
+| **What we should do** | The game plan, one point per line | read + edit | read + edit | **read** |
 | **General notes** | Anything else about the team (this was *About opponent*) | read + edit | read + edit | **read** |
 | **Private notes** | Your own notes on the opponent | read + edit | — | — |
 | **Their plays** | The opponent's plays, drawn in the play builder. Step through them and press ▶ Play, as with ours | read + remove | read + remove | **read** |
 
-The report follows the way a scout is written on paper: the game plan first, then their defense,
-their offense and their shooters, then the key players. In the four notebook sections each line
+The report follows the way a scout is written on paper: their defense, their offense and their
+shooters, then the key players, then what we should do. In the four notebook sections each line
 you type is one bullet point; a `-` or `•` typed at the start of a line is dropped. Like the rest
 of the report, every section is kept for **every** game against that opponent. A player doesn't
 see a section that is empty.
@@ -430,7 +430,7 @@ against them, at the bottom of the report.
 
 **Export scouting PDF**, at the top of each report, prints that report on its own. It is separate
 from the playbook PDF and never mixes in your plays. Page one has the opponent, the date and
-home/away, the game plan, defense, offense and shooters as bullet points, the key players (height, stat line, matchup) and the general notes, with each stats link printed as text. Their plays follow,
+home/away, their defense, offense and shooters as bullet points, the key players (height, stat line, matchup), what we should do, and the general notes, with each stats link printed as text. Their plays follow,
 each on its own page with every step drawn, exactly as the playbook PDF draws yours. Use your
 browser's "Save as PDF" (computer) or the share sheet (phone).
 
