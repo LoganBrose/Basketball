@@ -13,7 +13,7 @@
 
 import { courtSize, renderCourt, SVG_NS } from './court.js';
 import { safeVideoUrl } from './library.js';
-import { dateParts, matchup, playerTitle, statLine, matchupText } from './scout.js';
+import { dateParts, matchup, playerTitle, statLine, matchupText, SCOUT_SECTIONS, noteLines } from './scout.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -168,7 +168,12 @@ export function scoutPrintModel(report) {
   const add = (title, note, privateNote = false) => {
     if (note && String(note.text || '').trim()) notes.push({ title, text: note.text, private: privateNote });
   };
-  add(`About ${game.opponent || 'them'}`, report.overview);
+  add('General notes', report.overview);
+
+  // The notebook sections, in page order, as bullet points. Empty ones are left off.
+  const sections = SCOUT_SECTIONS
+    .map((sec) => ({ title: sec.title, lines: noteLines(report.sections?.[sec.key]?.text) }))
+    .filter((sec) => sec.lines.length);
 
   const players = (report.players || []).map((p) => ({
     title: playerTitle(p),
@@ -188,6 +193,7 @@ export function scoutPrintModel(report) {
   return {
     title: `Scouting: ${matchup(game)}`,
     subtitle: [d.long, game.homeAway].filter(Boolean).join(' · '),
+    sections,
     notes: [...notes, ...privateNotes],
     players,
     plays: (report.plays || []).map((p) => ({ ...(p.play || {}), name: p.name || p.play?.name || 'Untitled play' })),
@@ -221,13 +227,21 @@ function scoutSection(model) {
     players.append(list);
   }
 
+  for (const sec of model.sections) {
+    const block = el('div', 'print-notes print-scout-section');
+    block.append(el('h2', null, sec.title));
+    const ul = el('ul');
+    for (const line of sec.lines) ul.append(el('li', null, line));
+    block.append(ul);
+    section.append(block);
+  }
+  section.append(players);
   for (const n of model.notes.filter((x) => !x.private)) {
     const block = el('div', 'print-notes');
     block.append(el('h2', null, n.title));
     block.append(el('p', null, n.text));
     section.append(block);
   }
-  section.append(players);
   for (const n of model.notes.filter((x) => x.private)) {
     const block = el('div', 'print-notes print-scout-private');
     block.append(el('h2', null, `${n.title} (only you)`));

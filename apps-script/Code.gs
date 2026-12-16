@@ -800,6 +800,16 @@ var SCOUT_PRIVATE_SHEET = 'ScoutPrivate';
 var SCOUT_PRIVATE_HEADERS = ['OpponentKey', 'Notes', 'Updated', 'UpdatedBy'];
 
 /**
+ * The report's notebook sections, one row per opponent and section, so two
+ * coaches saving different sections never overwrite each other. Everyone who
+ * can see the report reads them, as with the overview. The same list is in
+ * assets/js/scout.js.
+ */
+var SCOUT_SECTIONS_SHEET = 'ScoutSections';
+var SCOUT_SECTIONS_HEADERS = ['OpponentKey', 'Section', 'Text', 'Updated', 'UpdatedBy'];
+var SCOUT_SECTIONS = ['gameplan', 'defense', 'offense', 'shooters'];
+
+/**
  * The opponent's plays, drawn in the play builder. A tab of their own, so they
  * can never turn up in the device, team or admin playbooks. `SourceId` is the
  * id of the builder play it was saved from: saving that play to the same
@@ -813,6 +823,7 @@ var SCOUT_TABS = [
   [OPPONENTS_SHEET, OPPONENTS_HEADERS],
   [SCOUT_PLAYERS_SHEET, SCOUT_PLAYERS_HEADERS],
   [SCOUT_PRIVATE_SHEET, SCOUT_PRIVATE_HEADERS],
+  [SCOUT_SECTIONS_SHEET, SCOUT_SECTIONS_HEADERS],
   [OPPONENT_PLAYS_SHEET, OPPONENT_PLAYS_HEADERS],
 ];
 
@@ -1129,7 +1140,8 @@ function handleScoutGames(body) {
  * from whole rows, so a column added later is not sent until someone decides
  * who should see it.
  *
- *   viewer: the game, the overview's text, key players (number, name,
+ *   viewer: the game, the text of the overview and of each section (game
+ *           plan, defense, offense, shooters), key players (number, name,
  *           position, height, blurb, stats link, season stats, and who
  *           guards them by name) and the opponent's plays. Read only.
  *   coach:  + who saved what, editing, and our roster for the matchup lists
@@ -1181,10 +1193,38 @@ function handleScoutReport(body) {
   // key players above.
   var overview = noteOut(findSheetRow(ensureTab(ss, OPPONENTS_SHEET, OPPONENTS_HEADERS), 0, game.opponentKey), 2);
   report.overview = editor ? overview : { text: overview.text };
+  report.sections = readScoutSections(ss, game.opponentKey, editor);
   if (who.role === 'admin') {
     report.privateNotes = noteOut(findSheetRow(ensureTab(ss, SCOUT_PRIVATE_SHEET, SCOUT_PRIVATE_HEADERS), 0, game.opponentKey), 1);
   }
   return report;
+}
+
+/**
+ * {gameplan, defense, offense, shooters} for one opponent: each a note, empty
+ * when never saved. Viewers get the text only.
+ */
+function readScoutSections(ss, key, editor) {
+  var values = ensureTab(ss, SCOUT_SECTIONS_SHEET, SCOUT_SECTIONS_HEADERS).getDataRange().getDisplayValues();
+  var out = {};
+  SCOUT_SECTIONS.forEach(function (s) { out[s] = editor ? { text: '', updated: '', updatedBy: '' } : { text: '' }; });
+  for (var i = 1; i < values.length; i++) {
+    var r = values[i];
+    if (r[0] !== key || SCOUT_SECTIONS.indexOf(r[1]) === -1) continue;
+    out[r[1]] = editor ? { text: r[2], updated: r[3], updatedBy: r[4] } : { text: r[2] };
+  }
+  return out;
+}
+
+/** {index (1-based), row} for the first row whose columns 0 and 1 match, or null. */
+function findSectionRow(sheet, key, section) {
+  var values = sheet.getDataRange().getDisplayValues();
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === String(key) && String(values[i][1]) === String(section)) {
+      return { index: i + 1, row: values[i] };
+    }
+  }
+  return null;
 }
 
 /** {text, updated, updatedBy} from a notes row whose text is in column `textCol`. */
@@ -1431,13 +1471,16 @@ function handleDeleteScoutPlayer(body) {
  * Save one block of notes:
  *   overview — about the opponent, kept for every game against them;
  *   private  — the admin's own notes on the opponent. Admin only.
+ *   gameplan, defense, offense, shooters — the notebook sections, one row
+ *              each per opponent in ScoutSections.
  */
 function handleSaveScoutNotes(body) {
   var who = scoutWho(body);
   if (!who || !scoutEditor(who)) return notReleased();
   var kind = String(body.kind || '');
   if (kind === 'private' && who.role !== 'admin') return notReleased();
-  if (['overview', 'private'].indexOf(kind) === -1) return { ok: false, reason: 'bad_request' };
+  var section = SCOUT_SECTIONS.indexOf(kind) !== -1;
+  if (!section && ['overview', 'private'].indexOf(kind) === -1) return { ok: false, reason: 'bad_request' };
   var game = scoutGame(who, body.gameId);
   if (!game) return { ok: false, reason: 'not_found' };
 
@@ -1452,6 +1495,14 @@ function handleSaveScoutNotes(body) {
     var sheet;
     var key;
     var row;
+    if (section) {
+      sheet = ensureTab(ss, SCOUT_SECTIONS_SHEET, SCOUT_SECTIONS_HEADERS);
+      row = [cellText(game.opponentKey), kind, text, now, name];
+      var at = findSectionRow(sheet, game.opponentKey, kind);
+      if (at) sheet.getRange(at.index, 1, 1, row.length).setValues([row]);
+      else sheet.appendRow(row);
+      return { ok: true, kind: kind, updatedBy: who.name };
+    }
     if (kind === 'overview') {
       sheet = ensureTab(ss, OPPONENTS_SHEET, OPPONENTS_HEADERS);
       key = game.opponentKey;

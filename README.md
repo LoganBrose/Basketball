@@ -360,10 +360,20 @@ feature](#releasing-a-feature)). It starts at **admin only**.
 
 | Section | What it is | Admin | Coaches | Players |
 |---|---|---|---|---|
-| **About *opponent*** | Notes on the team: kept for **every** game against them | read + edit | read + edit | **read** |
+| **What we should do** | The game plan, one point per line | read + edit | read + edit | **read** |
+| **Defense** | How they defend: press, zone, traps, switching, BLOB/SLOB | read + edit | read + edit | **read** |
+| **Offense** | What they run: sets, ball screens, who drives, kicks or cuts | read + edit | read + edit | **read** |
+| **Shooters** | Who will shoot, one per line (`#5 ★★★`, `#3 lefty`) | read + edit | read + edit | **read** |
 | **Key players** | Number, name, position, height, a short blurb, a **season stat line**, the **matchup** (*Guarded by* and an optional *Help* defender from our roster, plus a note), and a **View stats** button | read + edit | read + edit | **read** |
+| **General notes** | Anything else about the team (this was *About opponent*) | read + edit | read + edit | **read** |
 | **Private notes** | Your own notes on the opponent | read + edit | — | — |
 | **Their plays** | The opponent's plays, drawn in the play builder. Step through them and press ▶ Play, as with ours | read + remove | read + remove | **read** |
+
+The report follows the way a scout is written on paper: the game plan first, then their defense,
+their offense and their shooters, then the key players. In the four notebook sections each line
+you type is one bullet point; a `-` or `•` typed at the start of a line is dropped. Like the rest
+of the report, every section is kept for **every** game against that opponent. A player doesn't
+see a section that is empty.
 
 **Who sees what is decided by the script, not the page.** Each login is sent only what it may see:
 
@@ -384,14 +394,14 @@ feature](#releasing-a-feature)). It starts at **admin only**.
   report. A player taken off the roster drops out of the matchup line. Players see the names, never the roster.
 
 **Scouting belongs to the opponent, not the game.** Play North twice and the second report already
-has North's key players, overview, private notes and their plays. There are no per-game notes. Opponents are
+has North's game plan, defense, offense, shooters, key players, notes and their plays. There are no per-game notes. Opponents are
 matched by their name on the Games tab, ignoring capital letters and extra spaces, so `North` and
 `north ` are the same team. **Renaming an opponent on the Games tab** (say `North` → `North HS`)
 starts it with an empty report; rename it back and the old one returns. Two different schools typed
 with exactly the same name would share one report.
 
-**Players (view-only login) see a report from 7 days before the game through game day**: the About
-section (text only, not who saved it, and left off when it's empty), the key players and stats
+**Players (view-only login) see a report from 7 days before the game through game day**: the game plan, defense,
+offense, shooters and general notes (text only, not who saved it, and each left off when it's empty), the key players and stats
 buttons, and their plays. Game dates are always read as the day the Games
 cell shows. "Today" is counted in the `TIME_ZONE` Script Property if you set one (for example
 `America/Chicago`), otherwise in the stats spreadsheet's time zone (File → Settings). The script enforces this. A player asking for any other game is told it doesn't
@@ -420,13 +430,13 @@ against them, at the bottom of the report.
 
 **Export scouting PDF**, at the top of each report, prints that report on its own. It is separate
 from the playbook PDF and never mixes in your plays. Page one has the opponent, the date and
-home/away, the notes, and the key players (height, stat line, matchup), with each stats link printed as text. Their plays follow,
+home/away, the game plan, defense, offense and shooters as bullet points, the key players (height, stat line, matchup) and the general notes, with each stats link printed as text. Their plays follow,
 each on its own page with every step drawn, exactly as the playbook PDF draws yours. Use your
 browser's "Save as PDF" (computer) or the share sheet (phone).
 
 **It prints what that login can see, and nothing more.** Your PDF has your private notes in a box
 marked *only you*. A coach's has no private notes, because a coach's report never had any. A
-player's has the About section, the key players and their plays. Empty notes are left off the page.
+player's has the sections, the general notes, the key players and their plays. Empty notes are left off the page.
 
 **Stats links are only stored, never fetched.** Paste any page — MaxPreps, a league site — and the
 button opens it in a new tab. Only `http`/`https` links are kept; `maxpreps.com/...` typed without the
@@ -451,6 +461,7 @@ ever sent a game's ID, date, opponent and home/away — never a score.
 | `Opponents` | `OpponentKey`, `Opponent`, `Overview`, `Updated`, `UpdatedBy` | opponent |
 | `ScoutPlayers` | `Id`, `OpponentKey`, `Number`, `Name`, `Position`, `Blurb`, `StatsUrl`, `Order`, `Updated`, `UpdatedBy`, `Height`, `Stats`, `GuardId`, `HelpId`, `MatchupNote` | key player |
 | `ScoutPrivate` | `OpponentKey`, `Notes`, `Updated`, `UpdatedBy` | opponent — **admin only** |
+| `ScoutSections` | `OpponentKey`, `Section`, `Text`, `Updated`, `UpdatedBy` | opponent and section (`gameplan`, `defense`, `offense`, `shooters`) |
 | `OpponentPlays` | `Id`, `OpponentKey`, `Opponent`, `SourceId`, `GameId`, `Name`, `Updated`, `UpdatedBy`, `JSON` | opponent play |
 
 `OpponentKey` is the opponent's name in lowercase with spaces tidied. In `OpponentPlays`, `SourceId` is

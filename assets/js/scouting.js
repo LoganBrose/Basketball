@@ -17,6 +17,7 @@ import { hasFeature } from './features.js';
 import {
   groupGames, dateParts, whenText, matchup, playerTitle, statsLink, savedText, scoutMessage,
   STAT_FIELDS, cleanStats, statLine, matchupText, rosterLabel, sortByJersey,
+  SCOUT_SECTIONS, noteLines,
 } from './scout.js';
 import { mountPlayViewer } from './playviewer.js';
 import { deleteOpponentPlay } from './opponentplays.js';
@@ -191,16 +192,29 @@ function renderReport(host, r) {
   host.append(el('div', { class: 'scout-report-actions' },
     button('Export scouting PDF', () => printScoutReport(r, printDraw), 'btn btn-small')));
 
-  // Only what arrived is drawn; a viewer's reply has no notes in it at all.
-  // Players get the overview's text only, and an empty one isn't shown to them.
-  if (r.overview && (r.canEdit || String(r.overview.text || '').trim())) {
+  // Only what arrived is drawn. Players get each section's text only, and an
+  // empty one isn't shown to them.
+  const shown = (note) => note && (r.canEdit || String(note.text || '').trim());
+
+  // The notebook page: game plan, then how they defend, how they score, and
+  // who will shoot. An older script sends no sections; nothing is drawn then.
+  for (const sec of SCOUT_SECTIONS) {
+    const note = r.sections?.[sec.key];
+    if (!shown(note)) continue;
     host.append(notesBlock(ctx, {
-      kind: 'overview', title: `About ${r.game.opponent}`, note: r.overview,
-      hint: r.canEdit ? 'Kept for every game against them.' : '',
+      kind: sec.key, title: sec.title, note, bullets: true, placeholder: sec.placeholder,
+      hint: r.canEdit ? 'One point per line.' : '',
     }));
   }
 
   host.append(playersBlock(ctx, r.players || []));
+
+  if (shown(r.overview)) {
+    host.append(notesBlock(ctx, {
+      kind: 'overview', title: 'General notes', note: r.overview,
+      hint: r.canEdit ? `Anything else about ${r.game.opponent}. Kept for every game against them.` : '',
+    }));
+  }
 
   if (r.privateNotes) {
     host.append(notesBlock(ctx, {
@@ -279,16 +293,25 @@ function openInBuilder(p) {
   globalThis.location.href = `playbook.html?open=${encodeURIComponent(id)}`;
 }
 
-/** Overview or private notes: text, who saved it, and Edit. */
-function notesBlock(ctx, { kind, title, note, hint, cls = '' }) {
+/**
+ * A notes section: text (or one bullet per line), who saved it, and Edit.
+ */
+function notesBlock(ctx, { kind, title, note, hint, cls = '', bullets = false, placeholder = '' }) {
   const block = el('section', { class: `scout-block ${cls}`.trim() });
   const head = el('div', { class: 'scout-block-head' }, el('h3', { text: title }));
   block.append(head);
 
   const view = el('div');
-  view.append(note.text
-    ? el('p', { class: 'scout-text', text: note.text })
-    : el('p', { class: 'small muted', text: 'Nothing yet.' }));
+  const lines = bullets ? noteLines(note.text) : [];
+  if (lines.length) {
+    const ul = el('ul', { class: 'scout-bullets' });
+    for (const line of lines) ul.append(el('li', { text: line }));
+    view.append(ul);
+  } else if (!bullets && String(note.text || '').trim()) {
+    view.append(el('p', { class: 'scout-text', text: note.text }));
+  } else {
+    view.append(el('p', { class: 'small muted', text: 'Nothing yet.' }));
+  }
   const meta = savedText(note);
   const foot = [hint, meta].filter(Boolean).join(' ');
   if (foot) view.append(el('p', { class: 'small muted', text: foot }));
@@ -297,7 +320,7 @@ function notesBlock(ctx, { kind, title, note, hint, cls = '' }) {
   if (!ctx.canEdit) return block;
 
   head.append(button('Edit', () => {
-    const area = el('textarea', { attrs: { rows: '5', maxlength: '5000', 'aria-label': title } });
+    const area = el('textarea', { attrs: { rows: '5', maxlength: '5000', 'aria-label': title, placeholder: placeholder || null } });
     area.value = note.text || '';
     const status = el('p', { class: 'small' });
     const save = button('Save', async () => {

@@ -29,7 +29,7 @@ test('the heading names the opponent, the day and home or away', () => {
 
 test('the admin\'s PDF carries every section, private notes last', () => {
   const m = scoutPrintModel(adminReport);
-  assert.deepEqual(m.notes.map((n) => n.title), ['About North', 'Private notes']);
+  assert.deepEqual(m.notes.map((n) => n.title), ['General notes', 'Private notes']);
   assert.equal(m.notes[1].private, true);
 });
 
@@ -42,7 +42,7 @@ test('a coach\'s PDF has no private notes, because a coach\'s report never had a
   const { privateNotes, ...coach } = adminReport;
   void privateNotes;
   const m = scoutPrintModel({ ...coach, role: 'coach' });
-  assert.deepEqual(m.notes.map((n) => n.title), ['About North']);
+  assert.deepEqual(m.notes.map((n) => n.title), ['General notes']);
   assert.doesNotMatch(JSON.stringify(m), /our sets/);
 });
 
@@ -50,7 +50,7 @@ test('a player\'s PDF is the overview, key players and their plays, nothing else
   const m = scoutPrintModel({
     ok: true, role: 'viewer', canEdit: false, game, players, plays, overview: { text: 'Press after makes.' },
   });
-  assert.deepEqual(m.notes.map((n) => n.title), ['About North']);
+  assert.deepEqual(m.notes.map((n) => n.title), ['General notes']);
   assert.equal(m.players.length, 2);
   assert.deepEqual(m.plays.map((p) => p.name), ['Box Set']);
 });
@@ -111,4 +111,25 @@ test('the scouting PDF lets the first play follow the report, later plays start 
   assert.doesNotMatch(body, /startOnNewPage: true/);
   const css = readFileSync(new URL('../assets/css/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.print-play \.print-head \{ break-after: avoid; \}/);
+});
+
+test('the notebook sections print first, in page order, as bullets, and empty ones stay off', () => {
+  const m = scoutPrintModel({
+    ...adminReport,
+    sections: {
+      gameplan: note('- Full man\n\n• Don\'t jump to block 3s'),
+      defense: note('  '),
+      offense: note('Pass and cut'),
+      shooters: note('#5 ★★★\n#3 lefty'),
+    },
+  });
+  assert.deepEqual(m.sections, [
+    { title: 'What we should do', lines: ['Full man', 'Don\'t jump to block 3s'] },
+    { title: 'Offense', lines: ['Pass and cut'] },
+    { title: 'Shooters', lines: ['#5 ★★★', '#3 lefty'] },
+  ]);
+});
+
+test('a report from an older script with no sections prints none', () => {
+  assert.deepEqual(scoutPrintModel(adminReport).sections, []);
 });
