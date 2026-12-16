@@ -227,7 +227,7 @@ test('a viewer gets the game, the overview text and the key players, and no priv
   const ctx = ctxWith();
   seed(ctx);
   const r = ctx.fns.handleScoutReport({ token: ctx.viewer, gameId: 'G03' });
-  assert.deepEqual(Object.keys(r).sort(), ['canEdit', 'game', 'ok', 'overview', 'players', 'plays', 'role']);
+  assert.deepEqual(Object.keys(r).sort(), ['canEdit', 'game', 'ok', 'overview', 'players', 'plays', 'role', 'sections']);
   assert.deepEqual(r.overview, { text: 'Full-court press after makes.' }, 'the text only, not who saved it');
   assert.deepEqual(Object.keys(r.players[0]).sort(),
     ['blurb', 'height', 'id', 'matchup', 'name', 'number', 'position', 'stats', 'statsUrl']);
@@ -600,4 +600,65 @@ test('private notes are never sent to a coach or a viewer, by any scouting reply
     }
   }
   assert.match(JSON.stringify(post(ctx.fns, { action: 'scoutReport', token: ctx.admin, gameId: 'G03' })), secret);
+});
+
+/* ---------------------------------------------------------------- */
+/* Notebook sections: game plan, defense, offense, shooters          */
+/* ---------------------------------------------------------------- */
+
+test('each notebook section saves on its own row and comes back on every report against that opponent', () => {
+  const ctx = ctxWith();
+  const save = (kind, text, token = ctx.coach, gameId = 'G03') =>
+    ctx.fns.handleSaveScoutNotes({ token, gameId, kind, text });
+  assert.equal(save('gameplan', 'Full man\nDon\'t jump to block 3s').ok, true);
+  assert.equal(save('defense', 'Extended 2-3').ok, true);
+  assert.equal(save('offense', 'Pass and cut').ok, true);
+  assert.equal(save('shooters', '#10\n#5').ok, true);
+  save('overview', 'Overview stays put.');
+
+  // G01 is North too: the same opponent, so the same sections.
+  const r = ctx.fns.handleScoutReport({ token: ctx.admin, gameId: 'G01' });
+  assert.equal(r.sections.gameplan.text, 'Full man\nDon\'t jump to block 3s');
+  assert.equal(r.sections.defense.text, 'Extended 2-3');
+  assert.equal(r.sections.offense.text, 'Pass and cut');
+  assert.equal(r.sections.shooters.text, '#10\n#5');
+  assert.equal(r.sections.defense.updatedBy, 'Casey Jones');
+  assert.equal(r.overview.text, 'Overview stays put.');
+  assert.deepEqual(ctx.sheets.ScoutSections.rows[0], ['OpponentKey', 'Section', 'Text', 'Updated', 'UpdatedBy']);
+  assert.equal(ctx.sheets.ScoutSections.rows.length, 5);
+
+  // Saving one again updates its row and leaves the others alone.
+  save('defense', 'Full man, traps', ctx.admin, 'G01');
+  const again = ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G03' });
+  assert.equal(again.sections.defense.text, 'Full man, traps');
+  assert.equal(again.sections.defense.updatedBy, 'Alex Admin');
+  assert.equal(again.sections.offense.text, 'Pass and cut');
+  assert.equal(ctx.sheets.ScoutSections.rows.length, 5);
+
+  // Another opponent has its own, empty sections.
+  const south = ctx.fns.handleScoutReport({ token: ctx.coach, gameId: 'G04' });
+  assert.deepEqual(south.sections.defense, { text: '', updated: '', updatedBy: '' });
+});
+
+test('players read the sections as text only and can never save one', () => {
+  const ctx = ctxWith();
+  ctx.fns.handleSaveScoutNotes({ token: ctx.coach, gameId: 'G03', kind: 'shooters', text: '#5' });
+  assert.deepEqual(ctx.fns.handleSaveScoutNotes({ token: ctx.viewer, gameId: 'G03', kind: 'gameplan', text: 'x' }), HIDDEN);
+  const r = ctx.fns.handleScoutReport({ token: ctx.viewer, gameId: 'G03' });
+  assert.deepEqual(r.sections, { gameplan: { text: '' }, defense: { text: '' }, offense: { text: '' }, shooters: { text: '#5' } });
+});
+
+test('an unknown section is refused and section text that looks like a formula is stored as text', () => {
+  const ctx = ctxWith();
+  assert.deepEqual(ctx.fns.handleSaveScoutNotes({ token: ctx.coach, gameId: 'G03', kind: 'inbounds', text: 'x' }),
+    { ok: false, reason: 'bad_request' });
+  ctx.fns.handleSaveScoutNotes({ token: ctx.coach, gameId: 'G03', kind: 'offense', text: '=HYPERLINK("http://evil")' });
+  assert.match(String(ctx.sheets.ScoutSections.rows[1][2]), /^'=/);
+  assert.equal(ctx.locks.taken, ctx.locks.released);
+});
+
+test('checkSetup creates the ScoutSections tab', () => {
+  const ctx = ctxWith();
+  ctx.fns.checkSetup();
+  assert.deepEqual(ctx.sheets.ScoutSections.rows[0], ['OpponentKey', 'Section', 'Text', 'Updated', 'UpdatedBy']);
 });

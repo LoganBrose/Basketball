@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   groupGames, dateParts, whenText, matchup, playerTitle, statsLink, savedText, scoutMessage,
   STAT_FIELDS, cleanStat, cleanStats, statLine, rosterLabel, sortByJersey, matchupText,
+  SCOUT_SECTIONS, noteLines,
 } from '../assets/js/scout.js';
 
 const g = (gameId, daysAway, over = {}) => ({ gameId, daysAway, date: '2026-11-20', opponent: 'North', homeAway: 'Away', ...over });
@@ -176,4 +177,21 @@ test('our roster sorts by jersey number, blanks last', () => {
     { name: 'Y', number: 'xx' }, { name: 'Zero', number: '0' },
   ]);
   assert.deepEqual(sorted.map((r) => r.name), ['Zero', 'A', 'B', 'C', 'Y', 'Z']);
+});
+
+test('a section reads as one bullet per line, with blanks and typed bullet marks dropped', () => {
+  assert.deepEqual(noteLines('- Full man\r\n\n  • Trap corners  \n* BLOB is man\n#5 ★★★'),
+    ['Full man', 'Trap corners', 'BLOB is man', '#5 ★★★']);
+  assert.deepEqual(noteLines(''), []);
+  assert.deepEqual(noteLines(undefined), []);
+});
+
+test('the sections follow the notebook: game plan, defense, offense, shooters', () => {
+  assert.deepEqual(SCOUT_SECTIONS.map((s) => s.key), ['gameplan', 'defense', 'offense', 'shooters']);
+});
+
+test('the page and the script list the same sections', () => {
+  const gs = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
+  const m = gs.match(/var SCOUT_SECTIONS = \[([^\]]*)\]/);
+  assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/'/g, '')), SCOUT_SECTIONS.map((s) => s.key));
 });
